@@ -1,0 +1,132 @@
+@{
+    ViewData["Title"] = "Crypto Dashboard";
+}
+
+<!-- Cards -->
+<div style="display:flex; gap:20px; margin-bottom:20px;">
+
+    <div class="card">
+        <h3>Total Coins</h3>
+        <p id="totalCoins">-</p>
+    </div>
+
+    <div class="card">
+        <h3>Highest Price</h3>
+        <p id="maxPrice">-</p>
+    </div>
+
+    <div class="card">
+        <h3>🚀 Top Gainer</h3>
+        <p id="topGainer">-</p>
+    </div>
+
+    <div class="card">
+        <h3>📉 Top Loser</h3>
+        <p id="topLoser">-</p>
+    </div>
+
+</div>
+
+<!-- Chart -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<canvas id="cryptoChart"></canvas>
+
+<!-- Script -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    let chart;
+
+    async function loadData() {
+        try {
+            const response = await fetch('/Crypto/GetData');
+            const data = await response.json();
+
+            console.log("DATA:", data);
+
+            if (!data || data.length === 0) {
+                console.warn("No data received");
+                return;
+            }
+
+            const labels = data.map(x => x.name);
+            const prices = data.map(x => x.current_price);
+
+            // Cards
+            document.getElementById("totalCoins").innerText = data.length;
+            document.getElementById("maxPrice").innerText = Math.max(...prices);
+
+            // Top Gainer / Loser
+            let sorted = [...data].sort((a, b) => b.current_price - a.current_price);
+
+            document.getElementById("topGainer").innerText = sorted[0]?.name || "-";
+            document.getElementById("topLoser").innerText = sorted[sorted.length - 1]?.name || "-";
+
+            const ctx = document.getElementById("cryptoChart").getContext("2d");
+
+            // Destroy old chart before re-creating
+            if (chart) {
+                chart.destroy();
+            }
+
+            // Create new chart
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Crypto Prices',
+                        data: prices,
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'black'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: 'black' }
+                        },
+                        y: {
+                            ticks: { color: 'black' }
+                        }
+                    }
+                }
+            });
+
+        } catch (error) {
+            console.error("Error loading data:", error);
+        }
+    }
+
+    loadData();
+    setInterval(loadData, 30000); // refresh every 30 sec
+});
+</script>
+
+<!-- Optional Styling -->
+<style>
+.card {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 10px;
+    color: white;
+    flex: 1;
+    text-align: center;
+}
+
+canvas {
+    background: white;
+    border-radius: 10px;
+    padding: 10px;
+}
+</style>

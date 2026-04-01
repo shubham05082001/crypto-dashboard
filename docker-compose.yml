@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  python-api:
+    build: ./backend-python
+    ports:
+      - "5001:5000"
+
+  dotnet-app:
+    build: ./frontend-dotnet
+    ports:
+       - "5220:8080"
+    depends_on:
+      - python-api
